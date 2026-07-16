@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}{{ song.title }} — Lirik & Serupa{% endblock %}
+
+{% block content %}
+<section class="section">
+  <div class="container">
+    <a href="{{ url_for('home') }}" style="font-family:var(--font-mono); font-size:0.82rem;">&larr; Kembali ke beranda</a>
+
+    <div class="row g-5 mt-1">
+      <div class="col-lg-7">
+        <p class="eyebrow">Detail Lagu</p>
+        <h1 style="font-size:2.1rem; margin-bottom:0.3rem;">{{ song.title }}</h1>
+        <p style="color:var(--ink-muted); margin-bottom:0.8rem;">{{ song.artist }}</p>
+        {% if song.emotion %}
+        <span class="emotion-tag emotion-{{ song.emotion|lower }}">{{ song.emotion }}</span>
+        {% endif %}
+
+        <div class="lyric-box mt-4">{{ song.lyric }}</div>
+      </div>
+
+      <div class="col-lg-5">
+        <p class="eyebrow">Lagu dengan Lirik Mirip</p>
+        <div class="rec-card">
+          {% if similar_songs %}
+          {% for rec in similar_songs %}
+          <div class="rank-item">
+            <div class="rank-num">{{ '%02d'|format(loop.index) }}</div>
+            <div class="rank-body">
+              <div class="rank-title"><a href="{{ url_for('song_detail', song_id=rec.id) }}">{{ rec.title }}</a></div>
+              <div class="rank-artist">{{ rec.artist }}</div>
+              {% if rec.emotion %}<span class="emotion-tag emotion-{{ rec.emotion|lower }}">{{ rec.emotion }}</span>{% endif %}
+            </div>
+            <div class="rank-score-wrap">
+              <div class="rank-score-bar"><div class="rank-score-fill" style="width:{{ (rec.similarity_score * 100)|round|int }}%;"></div></div>
+              <div class="rank-score-val">{{ (rec.similarity_score * 100)|round(1) }}%</div>
+            </div>
+          </div>
+          {% endfor %}
+          {% else %}
+          <p style="color:var(--ink-muted);">Tidak ada lagu mirip yang ditemukan.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

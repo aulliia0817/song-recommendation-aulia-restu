@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Terjadi Kesalahan — Lirik & Serupa{% endblock %}
+
+{% block content %}
+<div class="error-shell">
+  <div class="container">
+    <p class="eyebrow">Terjadi Kesalahan</p>
+    <h1 style="font-size:2rem; margin-bottom:1rem;">{{ message or "Halaman tidak dapat ditampilkan." }}</h1>
+    <a href="{{ url_for('home') }}" style="font-family:var(--font-mono); font-size:0.9rem;">&larr; Kembali ke beranda</a>
+  </div>
+</div>
+{% endblock %}

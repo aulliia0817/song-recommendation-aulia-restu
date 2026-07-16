@@ -1,0 +1,201 @@
+{% extends "base.html" %}
+{% block title %}Sistem Rekomendasi Lagu Indonesia — Lirik &amp; Serupa{% endblock %}
+
+{% block content %}
+
+<section class="hero">
+  <div class="container">
+    <p class="eyebrow">Penelitian &middot; Natural Language Processing</p>
+    <h1 class="hero-title">Temukan lagu Indonesia lewat <em>kemiripan lirik</em>, bukan tebakan.</h1>
+    <p class="hero-desc">
+      Sistem Rekomendasi Lagu Indonesia Berdasarkan Kemiripan Lirik menggunakan
+      Natural Language Processing klasik &mdash; TF&#8209;IDF Vectorization dan
+      Cosine Similarity &mdash; untuk mengukur kedekatan makna antar lirik lagu,
+      lalu merekomendasikan lagu berdasarkan judul yang kamu suka, atau bahkan
+      cukup dari kalimat yang menggambarkan perasaanmu.
+    </p>
+    <div class="hero-tags">
+      <span class="pill">Text Preprocessing</span>
+      <span class="pill">TF&#8209;IDF Vectorization</span>
+      <span class="pill">Cosine Similarity</span>
+      <span class="pill">Sastrawi Stemmer</span>
+      <span class="pill">Content-Based Filtering</span>
+    </div>
+
+    {% if dataset_summary %}
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value">{{ dataset_summary.n_rows }}</div>
+        <div class="stat-label">Lagu dalam dataset</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ dataset_summary.emotion_distribution|length }}</div>
+        <div class="stat-label">Kategori emosi</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ dataset_summary.lyric_length_stats.mean|round|int }}</div>
+        <div class="stat-label">Rata-rata kata / lirik</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value">{{ dataset_summary.total_missing }}</div>
+        <div class="stat-label">Missing value</div>
+      </div>
+    </div>
+    {% elif not model_ready %}
+    <div class="alert-custom error">
+      Model belum di-training. Jalankan <code>python training/train_model.py</code> terlebih dahulu,
+      lalu muat ulang halaman ini.
+    </div>
+    {% endif %}
+  </div>
+</section>
+
+<section class="section" id="mode-rekomendasi">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Coba Sistemnya</p>
+      <h2>Dua cara untuk menemukan lagu</h2>
+      <p>Cari berdasarkan judul lagu yang sudah kamu suka, atau ceritakan saja suasana hatimu &mdash; sistem akan memproses kalimatmu dengan pipeline NLP yang sama seperti saat melatih model.</p>
+    </div>
+
+    <div class="mode-tabs" role="tablist">
+      <button class="mode-tab-btn active" data-target="mode-1" type="button">Mode 1 &middot; Judul Lagu</button>
+      <button class="mode-tab-btn" data-target="mode-2" type="button">Mode 2 &middot; Ceritakan Perasaanmu</button>
+    </div>
+
+    <!-- Mode 1: Berdasarkan Judul Lagu -->
+    <div class="mode-panel active" id="mode-1">
+      <div class="rec-card">
+        <label class="form-label" for="input-title">Judul Lagu</label>
+        <div class="d-flex flex-column flex-sm-row gap-2">
+          <input
+            type="text"
+            id="input-title"
+            class="form-control"
+            list="song-titles"
+            placeholder="Contoh: Akad"
+            {% if not model_ready %}disabled{% endif %}
+          >
+          <button class="btn-accent" id="btn-mode-1" type="button" {% if not model_ready %}disabled{% endif %}>
+            Cari Rekomendasi
+          </button>
+        </div>
+        <datalist id="song-titles">
+          {% for song in song_list %}
+          <option value="{{ song.title }}">
+          {% endfor %}
+        </datalist>
+        <div id="result-mode-1" class="result-list"></div>
+      </div>
+    </div>
+
+    <!-- Mode 2: Berdasarkan Kalimat Pengguna -->
+    <div class="mode-panel" id="mode-2">
+      <div class="rec-card">
+        <label class="form-label" for="input-text">Ceritakan suasana hatimu</label>
+        <textarea
+          id="input-text"
+          class="form-control"
+          rows="3"
+          placeholder="Contoh: Aku lagi sedih karena baru putus."
+          {% if not model_ready %}disabled{% endif %}
+        ></textarea>
+        <div class="d-flex justify-content-end mt-2">
+          <button class="btn-accent" id="btn-mode-2" type="button" {% if not model_ready %}disabled{% endif %}>
+            Cari Rekomendasi
+          </button>
+        </div>
+        <div id="result-mode-2" class="result-list"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt" id="tentang">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-lg-6">
+        <p class="eyebrow">Tentang Sistem</p>
+        <h2 style="font-size:1.7rem; margin-bottom:1.2rem;">Pipeline Natural Language Processing</h2>
+        <ol class="pipeline-list">
+          <li><strong>Case Folding &amp; Cleaning</strong> — lowercase, hapus HTML, URL, mention, hashtag, emoji, angka, tanda baca, karakter khusus, dan spasi berlebih.</li>
+          <li><strong>Normalisasi Kata</strong> — kata tidak baku/slang diubah ke bentuk baku.</li>
+          <li><strong>Tokenization</strong> — kalimat dipecah menjadi token/kata.</li>
+          <li><strong>Stopword Removal</strong> — kata umum Bahasa Indonesia yang kurang bermakna dibuang (Sastrawi).</li>
+          <li><strong>Stemming</strong> — kata diubah ke bentuk dasar menggunakan algoritma Sastrawi.</li>
+          <li><strong>TF&#8209;IDF Vectorization</strong> — teks bersih diubah menjadi representasi vektor numerik.</li>
+          <li><strong>Cosine Similarity</strong> — kemiripan antar vektor lirik dihitung untuk menghasilkan ranking rekomendasi.</li>
+        </ol>
+      </div>
+      <div class="col-lg-6">
+        <p class="eyebrow">Arsitektur</p>
+        <h2 style="font-size:1.7rem; margin-bottom:1.2rem;">Dua mode, satu model</h2>
+        <p style="color:var(--ink-muted); margin-bottom:1.5rem;">
+          Kedua mode rekomendasi memakai model TF&#8209;IDF dan hasil perhitungan
+          similarity yang sama persis. Bedanya hanya sumber query: Mode 1 memakai
+          vektor lirik lagu yang sudah ada di dataset, sedangkan Mode 2 memproses
+          kalimat baru dari pengguna lewat pipeline preprocessing yang identik,
+          lalu mem-transform-nya ke ruang vektor TF&#8209;IDF yang sama sebelum
+          dibandingkan dengan seluruh lirik lagu.
+        </p>
+        {% if dataset_summary and dataset_summary.emotion_distribution %}
+        <p class="eyebrow">Distribusi Emosi Dataset</p>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% for label, count in dataset_summary.emotion_distribution.items() %}
+          <span class="emotion-tag emotion-{{ label|lower }}">{{ label }} &middot; {{ count }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <a href="{{ url_for('songs') }}" style="font-family:var(--font-mono); font-size:0.85rem;">Lihat seluruh dataset lagu (JSON) &rarr;</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% if visualization_images %}
+<section class="section">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Visualisasi</p>
+      <h2>Eksplorasi dataset secara visual</h2>
+      <p>Dihasilkan oleh <code>notebooks/visualize.py</code> &mdash; word cloud, distribusi emosi, panjang lirik, frekuensi kata, vocabulary TF&#8209;IDF, dan heatmap cosine similarity.</p>
+    </div>
+    <div class="row g-4">
+      {% for img in visualization_images %}
+      <div class="col-md-6 col-lg-4">
+        <div class="rec-card p-2">
+          <img src="{{ url_for('static', filename='visualizations/' + img) }}" class="img-fluid rounded" alt="{{ img }}">
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if song_list %}
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-head">
+      <p class="eyebrow">Dataset</p>
+      <h2>Jelajahi seluruh lagu</h2>
+    </div>
+    <div class="rec-card" style="max-height:420px; overflow-y:auto;">
+      <table class="song-index-table">
+        <thead><tr><th>Judul</th><th>Artis</th></tr></thead>
+        <tbody>
+          {% for song in song_list %}
+          <tr><td><a href="{{ url_for('song_detail', song_id=song.id) }}">{{ song.title }}</a></td><td>{{ song.artist }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>window.MODEL_READY = {{ 'true' if model_ready else 'false' }};</script>
+{% endblock %}
